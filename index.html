@@ -1,0 +1,61 @@
+#include <SoftwareSerial.h>
+
+#define BUTTON1 2
+#define BUTTON2 3
+#define BUTTON3 4
+#define BUTTON4 5
+
+SoftwareSerial mp3Serial(10, 11); // RX, TX ของ Arduino → TX, RX ของ MP3 Mini
+
+bool lastButtonState[4] = {LOW, LOW, LOW, LOW};
+
+void setup() {
+  pinMode(BUTTON1, INPUT);
+  pinMode(BUTTON2, INPUT);
+  pinMode(BUTTON3, INPUT);
+  pinMode(BUTTON4, INPUT);
+
+  mp3Serial.begin(9600);
+  Serial.begin(9600);
+  Serial.println("MP3 Ready...");
+}
+
+void loop() {
+  checkButton(BUTTON1, 0, 1);
+  checkButton(BUTTON2, 1, 2);
+  checkButton(BUTTON3, 2, 3);
+  checkButton(BUTTON4, 3, 4);
+}
+
+void checkButton(uint8_t pin, uint8_t index, uint8_t trackNumber) {
+  bool state = digitalRead(pin);
+  if (state == HIGH && lastButtonState[index] == LOW) {
+    Serial.print("Button ");
+    Serial.print(index + 1);
+    Serial.println(" pressed!");
+
+    stopSound();       // หยุดเพลงเก่าก่อน
+    delay(100);        // รอโมดูลหยุดเพลง
+    playSound(trackNumber);  // เล่นเพลงใหม่
+  }
+  lastButtonState[index] = state;
+}
+
+// ส่งคำสั่ง "เล่นเพลง"
+void playSound(uint8_t trackNumber) {
+  uint8_t command[] = {0x7E, 0x03, 0xA0, trackNumber, 0xEF};
+  for (int i = 0; i < 5; i++) {
+    mp3Serial.write(command[i]);
+  }
+  Serial.print("Playing track ");
+  Serial.println(trackNumber);
+}
+
+// ส่งคำสั่ง "หยุดเพลง"
+void stopSound() {
+  uint8_t stopCmd[] = {0x7E, 0x02, 0xA4, 0xEF}; // คำสั่งหยุดเพลง
+  for (int i = 0; i < 4; i++) {
+    mp3Serial.write(stopCmd[i]);
+  }
+  Serial.println("Stopped previous track");
+}
